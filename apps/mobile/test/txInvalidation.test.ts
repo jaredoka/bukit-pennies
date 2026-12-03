@@ -64,6 +64,13 @@ describe('invalidationForPatch', () => {
     expect(keysFor(invalidationForPatch(['direction']))).toEqual([...ROWS, ...AGGREGATES]);
   });
 
+  it.each(['include_in_dashboard', 'include_in_budgets'])(
+    'refreshes the rollups when %s changes',
+    (field) => {
+      expect(keysFor(invalidationForPatch([field]))).toEqual([...ROWS, ...AGGREGATES]);
+    },
+  );
+
   it('keeps recurring detection current when the merchant changes', () => {
     expect(keysFor(invalidationForPatch(['merchant_normalized']))).toEqual([...ROWS, ...AGGREGATES]);
   });

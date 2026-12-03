@@ -102,6 +102,10 @@ export interface TransactionRow {
   possible_duplicate_of: string | null;
   /** NULL = not set. Every aggregate treats it as `out`. */
   direction: TxDirection | null;
+  /** False = the row stays listed but leaves the dashboard and Insights. */
+  include_in_dashboard: boolean;
+  /** False = the row stays listed but leaves per-category budget progress. */
+  include_in_budgets: boolean;
   created_at: string;
   updated_at: string;
 }

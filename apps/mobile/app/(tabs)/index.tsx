@@ -342,7 +342,9 @@ export default function Dashboard() {
       return { items: [], hiddenCurrencies: new Set<string>() };
     }
     const spentByCategory = new Map<string, number>();
-    for (const c of snapshot.data?.period.by_category ?? []) {
+    // Budget progress honours its own switch: a row can leave the donut and
+    // still count against the category budget, or the other way round.
+    for (const c of snapshot.data?.period.by_category_budgets ?? []) {
       if (c.category_id === null) continue;
       spentByCategory.set(c.category_id, Number(c.total));
     }

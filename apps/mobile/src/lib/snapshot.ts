@@ -31,6 +31,8 @@ export interface PeriodSnapshot {
   money_in: number;
   money_in_tx_count: number;
   by_category: CategoryTotal[];
+  /** The same period's totals for rows that count against a budget (migration 34). */
+  by_category_budgets: CategoryTotal[];
   /** Every currency present in the period, so the screen can explain omissions. */
   currencies: string[];
 }
@@ -41,6 +43,7 @@ export interface MonthSnapshot {
   money_in: number;
   money_in_tx_count: number;
   by_category: CategoryTotal[];
+  by_category_budgets: CategoryTotal[];
 }
 
 /**
@@ -74,6 +77,9 @@ export interface AggregateRow {
   merchant_normalized: string | null;
   /** NULL = not set, which the helpers treat as money out. */
   direction: TxDirection | null;
+  /** Absent on payloads and fixtures from before migration 34; absent = included. */
+  include_in_dashboard?: boolean | null;
+  include_in_budgets?: boolean | null;
 }
 
 export interface YearInsights {
@@ -179,16 +185,22 @@ export function normalizeDashboardSnapshot(
   const value = (raw ?? {}) as Partial<DashboardSnapshot>;
   const period = value.period ?? ({} as PeriodSnapshot);
   const thisMonth = value.this_month ?? ({} as MonthSnapshot);
+  // Payloads from before migration 34 carry no budget array. Falling back to
+  // the dashboard one keeps an installed build rendering the old behaviour
+  // rather than blank bars until the SQL is applied.
+  const cats = (list: CategoryTotal[] | undefined): CategoryTotal[] =>
+    (list ?? []).map((c) => ({
+      category_id: c.category_id ?? null,
+      total: num(c.total),
+    }));
   return {
     period: {
       total: num(period.total),
       tx_count: num(period.tx_count),
       money_in: num(period.money_in),
       money_in_tx_count: num(period.money_in_tx_count),
-      by_category: (period.by_category ?? []).map((c) => ({
-        category_id: c.category_id ?? null,
-        total: num(c.total),
-      })),
+      by_category: cats(period.by_category),
+      by_category_budgets: cats(period.by_category_budgets ?? period.by_category),
       currencies: period.currencies ?? [],
     },
     this_month: {
@@ -196,10 +208,8 @@ export function normalizeDashboardSnapshot(
       tx_count: num(thisMonth.tx_count),
       money_in: num(thisMonth.money_in),
       money_in_tx_count: num(thisMonth.money_in_tx_count),
-      by_category: (thisMonth.by_category ?? []).map((c) => ({
-        category_id: c.category_id ?? null,
-        total: num(c.total),
-      })),
+      by_category: cats(thisMonth.by_category),
+      by_category_budgets: cats(thisMonth.by_category_budgets ?? thisMonth.by_category),
     },
     fx: normalizeFxInfo(value.fx, currency),
   };
@@ -215,6 +225,7 @@ export function periodSnapshotFromRows(
   currency: string,
 ): PeriodSnapshot {
   const byCategory = new Map<string | null, number>();
+  const budgetByCategory = new Map<string | null, number>();
   const currencies = new Set<string>();
   let moneyIn = 0;
   let moneyInTxCount = 0;
@@ -235,6 +246,7 @@ export function periodSnapshotFromRows(
 
     const amount = num(row.amount);
     if (direction === 'in') {
+      if (row.include_in_dashboard === false) continue;
       moneyIn += amount;
       moneyInTxCount += 1;
       continue;
@@ -242,16 +254,26 @@ export function periodSnapshotFromRows(
 
     // Refunds are negative spending in their category, never income.
     const signed = direction === 'refund' ? -amount : amount;
+    if (row.include_in_budgets !== false) {
+      budgetByCategory.set(
+        row.category_id,
+        (budgetByCategory.get(row.category_id) ?? 0) + signed,
+      );
+    }
+    if (row.include_in_dashboard === false) continue;
     txCount += 1;
     byCategory.set(row.category_id, (byCategory.get(row.category_id) ?? 0) + signed);
   }
 
   // Match `dashboard_snapshot`'s `having > 0`: a category whose refunds exceed
   // its spending in this period disappears instead of drawing a negative slice.
-  const by_category = [...byCategory.entries()]
-    .map(([category_id, sum]) => ({ category_id, total: sum }))
-    .filter((c) => c.total > 0)
-    .sort((a, b) => b.total - a.total);
+  const categories = (map: Map<string | null, number>): CategoryTotal[] =>
+    [...map.entries()]
+      .map(([category_id, sum]) => ({ category_id, total: sum }))
+      .filter((c) => c.total > 0)
+      .sort((a, b) => b.total - a.total);
+
+  const by_category = categories(byCategory);
 
   return {
     total: by_category.reduce((sum, c) => sum + c.total, 0),
@@ -259,6 +281,7 @@ export function periodSnapshotFromRows(
     money_in: moneyIn,
     money_in_tx_count: moneyInTxCount,
     by_category,
+    by_category_budgets: categories(budgetByCategory),
     currencies: [...currencies].sort(),
   };
 }
@@ -274,6 +297,7 @@ export function monthSnapshotFromRows(
     money_in: snapshot.money_in,
     money_in_tx_count: snapshot.money_in_tx_count,
     by_category: snapshot.by_category,
+    by_category_budgets: snapshot.by_category_budgets,
   };
 }
 
@@ -334,6 +358,8 @@ export function insightsFromRows(rows: AggregateRow[], currency: string): YearIn
   for (const row of rows) {
     if (row.currency !== currency) continue;
     if (!row.occurred_at || row.amount === null) continue;
+    // Insights follows the dashboard switch (migration 34).
+    if (row.include_in_dashboard === false) continue;
     // Brunei time, matching the month buckets the summary table uses.
     const monthIndex = bruneiParts(row.occurred_at).month - 1;
     const bucket = months[monthIndex];

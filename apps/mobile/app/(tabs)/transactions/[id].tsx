@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { ToggleRow } from '@/components/toggle';
 import { Badge, Button, Card, Centered, Field, Muted, Sheet, Title } from '@/components/ui';
 import { countingExplanation, countingStatus, type CountingStatus } from '@/lib/counting';
 import { amountSign, DIRECTION_CHOICES, directionLabel, keepsCategory } from '@/lib/direction';
@@ -130,6 +131,8 @@ export default function TransactionDetail() {
     categoryName: currentCategory?.name ?? null,
     primaryCurrency,
     convertOthers,
+    includeInDashboard: tx.include_in_dashboard,
+    includeInBudgets: tx.include_in_budgets,
   });
   const sign = amountSign(tx.direction);
 
@@ -226,6 +229,26 @@ export default function TransactionDetail() {
         <Title>Where it counts</Title>
         <CountingRow label="Dashboard donut" status={counting.dashboard} currency={tx.currency} />
         <CountingRow label="Budgets" status={counting.budgets} currency={tx.currency} />
+        {/* Independent on purpose: rent can count against a budget without
+            filling the spending donut, and a gift can do the reverse. */}
+        <View style={styles.countSwitch}>
+          <ToggleRow
+            label="Count in dashboard"
+            description="Donut, Insights, money In and alerts."
+            value={tx.include_in_dashboard}
+            onValueChange={(include_in_dashboard) =>
+              update.mutate({ id: tx.id, patch: { include_in_dashboard } })
+            }
+          />
+          <ToggleRow
+            label="Count in budgets"
+            description="Per-category budget progress."
+            value={tx.include_in_budgets}
+            onValueChange={(include_in_budgets) =>
+              update.mutate({ id: tx.id, patch: { include_in_budgets } })
+            }
+          />
+        </View>
       </Card>
 
       <Card>
@@ -430,6 +453,12 @@ const useStyles = themedStyles((colors) => ({
   countRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 8 },
   countBody: { flex: 1, gap: 2 },
   countLabel: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  countSwitch: {
+    marginTop: 10,
+    paddingTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
   // Category sheet
   catRow: {
     flexDirection: 'row',

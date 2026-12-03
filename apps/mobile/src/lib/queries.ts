@@ -201,10 +201,17 @@ const FX_STALE_MS = 6 * 60 * 60_000;
  *  month, category and merchant, and nothing else — these queries can pull
  *  thousands of rows, so `select *` would move a lot of `raw_text` for nothing. */
 const TX_AGGREGATE_COLUMNS =
-  'occurred_at, amount, currency, category_id, merchant_normalized, direction';
+  'occurred_at, amount, currency, category_id, merchant_normalized, direction, include_in_dashboard, include_in_budgets';
 type TxAggregateRow = Pick<
   TransactionRow,
-  'occurred_at' | 'amount' | 'currency' | 'category_id' | 'merchant_normalized' | 'direction'
+  | 'occurred_at'
+  | 'amount'
+  | 'currency'
+  | 'category_id'
+  | 'merchant_normalized'
+  | 'direction'
+  | 'include_in_dashboard'
+  | 'include_in_budgets'
 >;
 
 /** PostgREST predicate for "not a transfer", keeping the nullable column's
@@ -1057,6 +1064,8 @@ const TRANSACTION_EDIT_COLUMNS = [
   'confidence',
   'possible_duplicate_of',
   'direction',
+  'include_in_dashboard',
+  'include_in_budgets',
 ] as const;
 export type TransactionPatch = Partial<Pick<TransactionRow, (typeof TRANSACTION_EDIT_COLUMNS)[number]>>;
 

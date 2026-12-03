@@ -192,6 +192,16 @@ describe('buildCsv', () => {
     expect(row[1]).toBe('');
     expect(row[2]).toBe('');
   });
+
+  it('exports the visibility switches, defaulting to included', () => {
+    const included = cells(buildCsv([tx()], new Map(), fmt))[1]!;
+    expect(included.slice(-2)).toEqual(['yes', 'yes']);
+
+    const excluded = cells(
+      buildCsv([tx({ include_in_dashboard: false, include_in_budgets: false })], new Map(), fmt),
+    )[1]!;
+    expect(excluded.slice(-2)).toEqual(['no', 'no']);
+  });
 });
 
 describe('buildCsv — converted columns', () => {
@@ -200,7 +210,7 @@ describe('buildCsv — converted columns', () => {
   it('adds no columns when no rates are supplied', () => {
     const header = cells(buildCsv([tx()], new Map(), fmt))[0]!;
     expect(header).not.toContain('converted_amount');
-    expect(header).toHaveLength(14);
+    expect(header).toHaveLength(16);
   });
 
   it('appends the fx columns and converts only foreign rows', () => {
@@ -212,10 +222,10 @@ describe('buildCsv — converted columns', () => {
         { currency: 'BND', table: rates },
       ),
     );
-    expect(rows[0]!.slice(14)).toEqual(CSV_FX_HEADER);
+    expect(rows[0]!.slice(16)).toEqual(CSV_FX_HEADER);
     // Already in the primary currency: named, but no duplicated amount.
-    expect(rows[1]!.slice(14)).toEqual(['BND', '', '', '']);
-    expect(rows[2]!.slice(14)).toEqual(['BND', '140.00', '2026-07-01', 'false']);
+    expect(rows[1]!.slice(16)).toEqual(['BND', '', '', '']);
+    expect(rows[2]!.slice(16)).toEqual(['BND', '140.00', '2026-07-01', 'false']);
   });
 
   it('leaves the converted amount blank when the currency has no rate', () => {
@@ -225,6 +235,6 @@ describe('buildCsv — converted columns', () => {
         table: rates,
       }),
     );
-    expect(rows[1]!.slice(14)).toEqual(['BND', '', '', '']);
+    expect(rows[1]!.slice(16)).toEqual(['BND', '', '', '']);
   });
 });

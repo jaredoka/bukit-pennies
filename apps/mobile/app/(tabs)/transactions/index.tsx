@@ -1033,6 +1033,9 @@ const TxRow = memo(function TxRow({ tx, fxTable }: { tx: TransactionRow; fxTable
             {tx.parse_status === 'needs_review' ? <Badge label="review" tone="warning" /> : null}
             {badge ? <Badge label={badge} tone={tx.direction === 'refund' ? 'success' : 'muted'} /> : null}
             {tx.notes ? <Badge label="note" /> : null}
+            {tx.include_in_dashboard === false || tx.include_in_budgets === false ? (
+              <Badge label="hidden" />
+            ) : null}
           </View>
         </View>
         <View style={{ alignItems: 'flex-end' }}>

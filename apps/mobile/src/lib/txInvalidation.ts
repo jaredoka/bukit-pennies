@@ -45,6 +45,9 @@ const AGGREGATE_FIELDS = new Set([
   'merchant',
   'merchant_normalized',
   'direction',
+  // The visibility switches change the dashboard and Insights aggregates.
+  'include_in_dashboard',
+  'include_in_budgets',
 ]);
 
 const FACET_FIELDS = new Set(['bank', 'card_last4', 'currency']);

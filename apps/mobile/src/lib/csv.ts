@@ -50,6 +50,10 @@ export const CSV_HEADER = [
   'status',
   'notes',
   'raw_text',
+  // Visibility switches (migration 34). The row is always exported; these say
+  // whether the dashboard and budget figures counted it.
+  'in_dashboard',
+  'in_budgets',
 ];
 
 /**
@@ -113,6 +117,9 @@ export interface CsvTransaction {
   raw_text: string;
   /** NULL = Not set; exported as a blank direction cell. */
   direction: TxDirection | null;
+  /** Absent on old fixtures and old builds; absent means included. */
+  include_in_dashboard?: boolean;
+  include_in_budgets?: boolean;
 }
 
 export interface CsvFormatters {
@@ -174,6 +181,8 @@ export function buildCsv(
       csvField(tx.parse_status),
       csvText(tx.notes),
       csvText(tx.raw_text),
+      csvField(tx.include_in_dashboard === false ? 'no' : 'yes'),
+      csvField(tx.include_in_budgets === false ? 'no' : 'yes'),
     ];
     if (fx) fields.push(...fxFields(tx, fx));
     lines.push(fields.join(','));

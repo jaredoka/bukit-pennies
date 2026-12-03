@@ -160,6 +160,7 @@ describe('monthSnapshotFromRows', () => {
       money_in: 0,
       money_in_tx_count: 0,
       by_category: periodSnapshotFromRows(rows, 'BND').by_category,
+      by_category_budgets: periodSnapshotFromRows(rows, 'BND').by_category_budgets,
     });
     expect('currencies' in month).toBe(false);
   });
@@ -209,6 +210,39 @@ describe('direction-aware totals', () => {
   });
 });
 
+describe('visibility switches (migration 34)', () => {
+  const flagged: AggregateRow[] = [
+    { occurred_at: '2026-10-01T04:00:00+08:00', amount: 10, currency: 'BND', category_id: 'A', merchant_normalized: 'SHOP', direction: 'out' },
+    { occurred_at: '2026-10-02T04:00:00+08:00', amount: 20, currency: 'BND', category_id: 'A', merchant_normalized: 'SHOP', direction: 'out', include_in_dashboard: false },
+    { occurred_at: '2026-10-03T04:00:00+08:00', amount: 40, currency: 'BND', category_id: 'A', merchant_normalized: 'SHOP', direction: 'out', include_in_budgets: false },
+    { occurred_at: '2026-10-04T04:00:00+08:00', amount: 80, currency: 'BND', category_id: 'B', merchant_normalized: 'SHOP', direction: 'out', include_in_dashboard: false, include_in_budgets: false },
+    { occurred_at: '2026-10-05T04:00:00+08:00', amount: 500, currency: 'BND', category_id: null, merchant_normalized: 'EMPLOYER', direction: 'in', include_in_dashboard: false },
+  ];
+
+  it('keeps the two totals independent', () => {
+    const period = periodSnapshotFromRows(flagged, 'BND');
+    // Dashboard: 10 + 40; the 20 and 80 are hidden, the 500 income is hidden.
+    expect(period.total).toBe(50);
+    expect(period.money_in).toBe(0);
+    expect(period.by_category).toEqual([{ category_id: 'A', total: 50 }]);
+    // Budgets: 10 + 20; the 40 and 80 are hidden.
+    expect(period.by_category_budgets).toEqual([{ category_id: 'A', total: 30 }]);
+  });
+
+  it('hides a dashboard-excluded row from Insights', () => {
+    const insights = insightsFromRows(flagged, 'BND');
+    expect(insights.months[9]!.total).toBe(50);
+    expect(insights.moneyInTotal).toBe(0);
+  });
+
+  it('falls back to the dashboard categories when an old payload has no budget array', () => {
+    const snapshot = normalizeDashboardSnapshot({
+      period: { by_category: [{ category_id: 'A', total: '10.00' }], currencies: [] },
+    });
+    expect(snapshot.period.by_category_budgets).toEqual([{ category_id: 'A', total: 10 }]);
+  });
+});
+
 describe('normalizeDashboardSnapshot', () => {
   it('survives a payload with missing keys', () => {
     expect(normalizeDashboardSnapshot({})).toEqual({
@@ -218,9 +252,17 @@ describe('normalizeDashboardSnapshot', () => {
         money_in: 0,
         money_in_tx_count: 0,
         by_category: [],
+        by_category_budgets: [],
         currencies: [],
       },
-      this_month: { total: 0, tx_count: 0, money_in: 0, money_in_tx_count: 0, by_category: [] },
+      this_month: {
+        total: 0,
+        tx_count: 0,
+        money_in: 0,
+        money_in_tx_count: 0,
+        by_category: [],
+        by_category_budgets: [],
+      },
       // Conversion off, nothing converted, nothing reported as unconvertible.
       fx: {
         enabled: false,

@@ -161,7 +161,7 @@ New migration file (never edit an applied migration); keep RLS quartet +
 `security_invoker` views; verify with `supabase db reset` locally. Then
 `supabase db push` and `supabase db advisors --type security --linked` against
 hosted, comparing the output to `docs/db-advisors.md`. **Hosted is at migration
-22 as of 2026-08-01**; local and hosted are in step.
+34 as of 2026-12-03**; local and hosted are in step.
 
 ### Writing something down: pick the file by the question it answers
 Most of what happens in a session does not belong in a document at all. Before

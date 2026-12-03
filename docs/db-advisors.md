@@ -67,11 +67,13 @@ underlying fact.
 | `authenticated_security_definer_function_executable` | `create_ingest_token(text, tx_source)` | The app's token-minting RPC. `authenticated` is exactly who should call it; anon is revoked (migration 03). |
 | `authenticated_security_definer_function_executable` | `delete_account()` | Apple guideline 5.1.1(v) in-app deletion (migration 05). Deliberately `authenticated`-only. |
 | `authenticated_security_definer_function_executable` | `revoke_ingest_device(uuid)` | Capture-device revocation (migration 11). Deliberately `authenticated`-only. |
+| `authenticated_security_definer_function_executable` | `update_transaction(uuid, jsonb)` | The single writer for transaction edits (migration 23, extended in 32 and 34). It checks `auth.uid()` against the row and its column allowlist is the actual guard; anon is revoked. |
+| `extension_in_public` | `pg_net` | Installed by `30_fx_refresh.sql` for the daily exchange-rate fetch. Supabase's bundled extension lives in `public`; moving it would break `net.http_get`. |
 | `auth_leaked_password_protection` | Auth | Pro-plan feature; not bought. Replaced by a client-side Pwned Passwords k-anonymity check in `apps/mobile/src/lib/password.ts`. |
 
 Everything else the advisor reported on 2026-07-31 was fixed in migration 21.
 After it, every function in `public` has a pinned `search_path`, and the only
-functions executable by an API role are the three RPCs in the table above.
+functions executable by an API role are the four RPCs in the table above.
 
 To re-check that property directly:
 

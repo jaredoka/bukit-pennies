@@ -46,3 +46,4 @@ and **Consequences** (what it means to live with it).
 | [0032](0032-freemium-later.md) | Freemium later; core and shipped features stay free | 2026-08-10 | Accepted |
 | [0033](0033-product-name-bukit-pennies.md) | The product name is "Bukit Pennies" | 2026-09-26 | Accepted |
 | [0034](0034-transaction-directions.md) | Optional transaction directions with refunds and transfers | 2026-11-06 | Accepted (supersedes [0014](0014-remove-direction-filter.md)) |
+| [0035](0035-per-transaction-visibility.md) | Per-transaction dashboard and budget visibility, as two switches | 2026-12-03 | Accepted |

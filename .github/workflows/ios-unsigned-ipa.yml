@@ -51,10 +51,14 @@ jobs:
           fetch-depth: 0
 
       - name: Build identity
+        id: identity
         run: |
           VERSION=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' apps/mobile/app.json | head -1)
           BUILD=$(git rev-list --count HEAD)
+          echo "BUKIT_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "BUKIT_BUILD_NUMBER=$BUILD" >> "$GITHUB_ENV"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
           echo "BUKIT_GIT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           # Sentry Cocoa's default release is "<bundle id>@<version>+<build>".
           # Pinning it here keeps the app, the dSYM upload and the CLI release
@@ -162,17 +166,23 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+      # Named after the build number so every download is self-identifying and
+      # never overwrites an earlier one: builds/ipa-<build>/...-<version>+<build>.ipa
       - name: Package unsigned .ipa
+        id: package
         working-directory: apps/mobile
         run: |
           APP=$(ls -d build/app.xcarchive/Products/Applications/*.app | head -1)
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
-          (cd build && zip -qry bukit-pennies-unsigned.ipa Payload)
-          ls -lh build/bukit-pennies-unsigned.ipa
+          IPA="bukit-pennies-unsigned-${BUKIT_VERSION}+${BUKIT_BUILD_NUMBER}.ipa"
+          (cd build && zip -qry "$IPA" Payload)
+          echo "ipa_name=$IPA" >> "$GITHUB_OUTPUT"
+          ls -lh "build/$IPA"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bukit-pennies-unsigned-ipa
-          path: apps/mobile/build/bukit-pennies-unsigned.ipa
-          retention-days: 14
+          name: bukit-pennies-unsigned-ipa-${{ steps.identity.outputs.build }}
+          path: apps/mobile/build/${{ steps.package.outputs.ipa_name }}
+          if-no-files-found: error
+          retention-days: 30

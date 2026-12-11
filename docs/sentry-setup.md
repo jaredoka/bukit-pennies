@@ -97,3 +97,19 @@ Structured fields emitted:
 
 To set up alerts on these, use Supabase's log drain feature (available on
 paid tier) to forward to Sentry, Datadog, or any HTTP endpoint.
+
+## 6. Crash review
+
+Crashes are reviewed **weekly, out of band — there is no alerting workflow in
+this repository.** The app reports to Sentry; the owner reads the Sentry issue
+list once a week and keeps a dated summary note outside the repo. See
+[ADR-0036](adr/0036-weekly-crash-review-over-poller.md) for why the in-repo
+poller was removed (short version: a `*/15` GitHub schedule is best-effort and
+delivered ~2–3% of its runs, which makes it a latency guarantee in name only,
+and its failure mode is indistinguishable from a quiet week).
+
+If you do want instant alerts, use Sentry's own **issue alert rules** plus the
+**Discord integration** (Settings → Integrations). That path is event-driven,
+needs no workflow, no token scopes beyond the Sentry UI, and no state branch.
+Do not rebuild a poller.
+

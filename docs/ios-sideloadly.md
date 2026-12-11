@@ -32,8 +32,21 @@ ID** via **Sideloadly**, and installed over USB.
 1. GitHub → Actions → **iOS unsigned IPA** → *Run workflow*, filling in:
    - `supabase_url` — your hosted project URL (`https://<ref>.supabase.co`)
    - `supabase_anon_key` — the project's anon/publishable key
-2. When the run finishes, download the `bukit-pennies-unsigned-ipa` artifact
-   and unzip it to get `bukit-pennies-unsigned.ipa`.
+2. When the run finishes, download it into the archive:
+
+   ```
+   bash scripts/fetch-ipa.sh              # latest successful run
+   bash scripts/fetch-ipa.sh <run-id>     # a specific run
+   ```
+
+   It lands at `builds/ipa-<build>/bukit-pennies-unsigned-<version>+<build>.ipa`,
+   where `<build>` is the number the app and Sentry already use. Every build
+   keeps its own folder, so nothing is overwritten.
+
+   Manual equivalent:
+   `gh run download <run-id> -n bukit-pennies-unsigned-ipa-<build> -D builds/ipa-<build>`
+   (artifacts older than the numbering change still use the fixed name
+   `bukit-pennies-unsigned-ipa`).
 3. Connect the iPhone over USB → open Sideloadly → select the `.ipa` →
    enter the Apple ID → **Start**. Approve the 2FA prompt if asked.
 4. First install only: on the iPhone, Settings → General → VPN & Device
